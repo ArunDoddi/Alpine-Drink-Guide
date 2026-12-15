@@ -11,7 +11,7 @@ works on phones, in **English and Español**.
   ways guests usually order it.
 - **No prices**: this is a how-to guide, not a menu.
 - **No staff sign-in.** Servers open the app and use it. Only an **admin** signs in, with
-  their DropLog admin email and password, to add, edit or delete drinks. Changes reach
+  an admin email and password, to add, edit or delete drinks. Changes reach
   every device.
 - Works offline. The full menu is built into the app.
 - **EN / ES** switch in the header. Each device remembers its choice, and a device set to
@@ -54,24 +54,32 @@ Keep the same key for every update.
 
 ## Connect to Firebase (admin editing + live updates)
 
-The app uses the **same Firebase project as DropLog**. There's nothing new to deploy
-except one Firestore rule.
+The app has **its own Firebase project, "Alpine Bar Guide"** (`alpine-bar-guide-911c`),
+separate from DropLog, on the free Spark plan. It's already set up: Firestore (us-central1),
+the Android app `com.alpinelodge.drinkguide`, and the rules in
+[`firebase/firestore.rules`](firebase/firestore.rules).
 
-1. Firebase console → DropLog project → Project settings → **Add app → Android**, with
-   package name **`com.alpinelodge.drinkguide`**. Download `google-services.json` and put
-   it at `app/google-services.json`. It's git-ignored, so don't commit it.
-2. Add the `drinkGuide` rule from [`firebase/firestore.rules`](firebase/firestore.rules)
-   to DropLog's `firestore.rules`. That file is DropLog's current rules plus the new
-   block. Then deploy from the DropLog folder:
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
-   This lets every device **read** the recipes. Only users whose DropLog profile has
-   `role: "manager"` can **write** them.
-3. Rebuild the APK and install it on the devices.
+To build with the cloud enabled, download `google-services.json` (Firebase console →
+Alpine Bar Guide → Project settings → Your apps) to `app/google-services.json`. It's
+git-ignored, so don't commit it. Without it the app still builds and works offline.
 
-Admin sign-in checks the role with DropLog's existing `profile` Cloud Function. Admin mode
-ends every time the app restarts, so a tablet left on the bar never stays editable.
+**Turn on sign-in (once):** Firebase console → Alpine Bar Guide → **Authentication → Get
+started → Email/Password → Enable**.
+
+**Add an admin:**
+1. Authentication → Users → **Add user** with their email and a password.
+2. Copy the new user's **User UID**.
+3. Firestore Database → **Start collection** `admins` (or open it) → **Add document**,
+   with the UID as the document ID and one field, e.g. `name` (string). To remove an
+   admin, delete the document or add `disabled` (boolean) = `true`.
+
+The rules let every device **read** the recipes. Only signed-in accounts listed in `admins`
+can **write** them, and nobody can change the admin list from the app. Admin mode ends
+every time the app restarts, so a tablet left on the bar never stays editable.
+
+To change the rules later: `firebase deploy --only firestore:rules --project alpine-bar-guide-911c`
+from this repo (with a `firebase.json` pointing at `firebase/firestore.rules`), or paste the
+file into Firestore → Rules in the console.
 
 Data: collection `drinkGuide`, one document per drink id. Each document has the English
 fields, an `es` map with the Spanish text, `deleted` (hides a built-in drink),
@@ -117,4 +125,4 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='…' tools/vm-e2e.sh   # also tests 
 - `app/src/main/java/com/alpinelodge/drinkguide/` has `DrinkStore` (menu, Firebase sync,
   admin sign-in, language), `Model`, and `ui/` (list, recipe, admin screens, EN/ES
   strings, theme).
-- `firebase/firestore.rules` holds the rules to deploy in the DropLog project.
+- `firebase/firestore.rules` holds the rules of the Alpine Bar Guide Firebase project.

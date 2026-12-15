@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -49,12 +48,16 @@ class DeviceEndToEndTest {
     private fun search(text: String) {
         rule.onNode(hasSetTextAction()).performTextClearance()
         if (text.isNotEmpty()) rule.onNode(hasSetTextAction()).performTextInput(text)
-        Espresso.closeSoftKeyboard()
+        // Hide the keyboard directly; Espresso.closeSoftKeyboard() can time out waiting for window focus.
+        rule.runOnUiThread {
+            val imm = rule.activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            imm.hideSoftInputFromWindow(rule.activity.window.decorView.windowToken, 0)
+        }
         rule.waitForIdle()
     }
 
     private fun backToList() {
-        if (!wide) Espresso.pressBack()
+        if (!wide) rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
     }
 
@@ -85,7 +88,10 @@ class DeviceEndToEndTest {
         rule.onNodeWithText("Admin").performClick()
         rule.onNodeWithText("Admin sign in").assertExists()
         shot("4-admin")
-        rule.onNodeWithText("OK").performClick()
+        // The dialog closes with "Cancel" when the build has the cloud config, "OK" when not.
+        val cloud = (rule.activity.application as DrinkGuideApplication).store.cloudEnabled
+        if (cloud) rule.onNodeWithText("Email").assertExists()
+        rule.onNodeWithText(if (cloud) "Cancel" else "OK").performClick()
 
         // Servers switch to Spanish: labels and recipes change, drink names stay the same.
         rule.onNodeWithText("ES").performClick()

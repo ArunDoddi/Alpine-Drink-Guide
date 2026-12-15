@@ -7,7 +7,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,13 +17,13 @@ import java.util.UUID
  * Holds the drink list.
  *
  * The bundled menu (assets/menu.json) is always available, so the guide works with no
- * internet and no setup. When the app is built with the DropLog Firebase config, it also
+ * internet and no setup. When the app is built with the Bar Guide Firebase config, it also
  * listens to the Firestore collection `drinkGuide`: anything an admin adds, edits or
  * removes there shows up on every phone (Firestore keeps an offline copy too).
  *
- * Staff never sign in. Only an admin signs in, with their DropLog admin email/password,
- * and only accounts whose DropLog profile has role "manager" may save changes; the
- * Firestore rules in firebase/firestore.rules enforce the same thing on the server.
+ * Staff never sign in. Only an admin signs in, with an email/password account that has a
+ * document admins/{uid} in the Bar Guide Firebase project; the Firestore rules in
+ * firebase/firestore.rules enforce the same thing on the server.
  */
 class DrinkStore(context: Context) {
     private val app = context.applicationContext
@@ -83,16 +82,20 @@ class DrinkStore(context: Context) {
 
     fun isBundled(id: String) = base.any { it.id == id }
 
-    /** Signs in with a DropLog admin account. Throws with a readable message when refused. */
+    /**
+     * Signs in with an admin account. An account is an admin when the Bar Guide project has a
+     * document admins/{uid} for it (added by the owner in the Firebase console). Throws with a
+     * readable message when refused.
+     */
     suspend fun signIn(email: String, password: String) {
         check(cloudEnabled) { "Cloud is not set up in this build." }
         auth.signOut()
         try {
             auth.signInWithEmailAndPassword(email.trim(), password).await()
-            // DropLog's existing `profile` function returns the signed-in user's role.
-            val result = FirebaseFunctions.getInstance().getHttpsCallable("profile").call(emptyMap<String, Any>()).await()
-            val user = (result.getData() as? Map<*, *>)?.get("user") as? Map<*, *>
-            if (user?.get("role") != "manager") error("This account is not an admin.")
+            val uid = auth.currentUser?.uid ?: error("Sign-in failed.")
+            // The rules let each signed-in user read only their own admins/{uid} document.
+            val adminDoc = FirebaseFirestore.getInstance().collection("admins").document(uid).get().await()
+            if (!adminDoc.exists() || adminDoc.getBoolean("disabled") == true) error("This account is not an admin.")
             _admin.value = auth.currentUser?.email ?: email.trim()
         } catch (e: Exception) {
             auth.signOut()

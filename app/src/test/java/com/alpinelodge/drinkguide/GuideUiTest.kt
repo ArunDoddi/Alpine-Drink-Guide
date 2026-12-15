@@ -28,8 +28,10 @@ import org.robolectric.annotation.GraphicsMode
 abstract class GuideUiBase(private val device: String) {
     @get:Rule val rule = createComposeRule()
 
+    protected lateinit var store: DrinkStore
+
     @Before fun launch() {
-        val store = DrinkStore(RuntimeEnvironment.getApplication())
+        store = DrinkStore(RuntimeEnvironment.getApplication())
         store.start()
         rule.setContent { AlpineTheme { DrinkGuideApp(store) } }
     }
@@ -80,7 +82,9 @@ class TabletGuideTest : GuideUiBase("tablet") {
         rule.onNodeWithText("Admin").performClick()
         rule.onNodeWithText("Admin sign in").assertExists()
         shot("5-admin")
-        rule.onNodeWithText("OK").performClick()
+        rule.onNodeWithText(
+            if (store.cloudEnabled) "Cancel" else "OK"
+        ).performClick()
 
         // Servers switch to Spanish: labels and recipes change, drink names stay the same.
         rule.onNodeWithText("ES").performClick()

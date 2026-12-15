@@ -57,8 +57,8 @@ class Strings(val spanish: Boolean) {
             "El personal puede usar todas las recetas. Ver el README (\"Connect to Firebase\").",
     )
     val adminHelp = t(
-        "Use your DropLog admin email and password. Only admins can add or change drinks.",
-        "Usa tu correo y contraseña de admin de DropLog. Solo los admins pueden agregar o cambiar bebidas.",
+        "Use your admin email and password. Only admins can add or change drinks.",
+        "Usa tu correo y contraseña de admin. Solo los admins pueden agregar o cambiar bebidas.",
     )
     val email = t("Email", "Correo")
     val password = t("Password", "Contraseña")

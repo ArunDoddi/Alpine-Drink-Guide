@@ -9,7 +9,7 @@
 #   tools/vm-e2e.sh                      # installs everything on first run, then tests
 #
 # Optional, to also test admin add/delete against your Firebase project:
-#   put the DropLog google-services.json at app/google-services.json, then
+#   put the Alpine Bar Guide google-services.json at app/google-services.json, then
 #   ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='...' tools/vm-e2e.sh
 #
 # Results: e2e-results/<device>/ (JUnit XML + screenshots + logcat).

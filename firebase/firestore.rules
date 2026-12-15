@@ -1,16 +1,29 @@
 rules_version = '2';
+// Firestore rules for the Bar Guide's own Firebase project (separate from DropLog).
 service cloud.firestore {
   match /databases/{database}/documents {
-    // DropLog: Cloud Functions use the Admin SDK; app clients cannot read PINs or alter roles/logs.
-    match /{document=**} { allow read, write: if false; }
+    // An admin is a signed-in account with a document admins/{uid} that is not disabled.
+    // Admins are added by the owner in the Firebase console (Firestore -> admins -> add
+    // a document whose ID is the user's UID from Authentication).
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('disabled', false) != true;
+    }
 
-    // Bar Guide (Alpine Drink Guide app): every device may read the drink recipes without
-    // signing in; only an enabled DropLog admin (users/{uid}.role == "manager") may change them.
+    // Every device may read the recipes without signing in; only admins may change them.
     match /drinkGuide/{drinkId} {
       allow read: if true;
-      allow write: if request.auth != null
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager'
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('disabled', false) != true;
+      allow write: if isAdmin();
     }
+
+    // Each signed-in user may check their own admin entry; nobody can edit the list from the app.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} { allow read, write: if false; }
   }
 }
