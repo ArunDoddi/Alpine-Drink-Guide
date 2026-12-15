@@ -37,3 +37,4 @@ google-services.json
 # Test output
 e2e-results/
 dist/
+__pycache__/
