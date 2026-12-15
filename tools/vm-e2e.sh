@@ -42,10 +42,18 @@ if ! [ -r /dev/kvm ] || ! [ -w /dev/kvm ]; then
 fi
 
 # ---------------------------------------------------------------- 2. tools
-if ! command -v java >/dev/null || ! java -version 2>&1 | grep -qE 'version "(17|21)'; then
-  step "Installing Java 17"
-  sudo apt-get update -y && sudo apt-get install -y openjdk-17-jdk-headless unzip curl
+# Gradle 8.14 runs on JDK 17 or 21 (not newer), whatever the system default java is.
+find_jdk() { for d in /usr/lib/jvm/java-21-openjdk-* /usr/lib/jvm/java-17-openjdk-*; do
+  [ -x "$d/bin/javac" ] && { echo "$d"; return; }; done; }
+if [ -z "$(find_jdk)" ]; then
+  step "Installing Java 21"
+  sudo apt-get update -y
+  sudo apt-get install -y openjdk-21-jdk-headless unzip curl || sudo apt-get install -y openjdk-17-jdk-headless unzip curl
 fi
+command -v unzip >/dev/null || sudo apt-get install -y unzip
+export JAVA_HOME="$(find_jdk)"
+export PATH="$JAVA_HOME/bin:$PATH"
+echo "Using JDK at $JAVA_HOME"
 if [ ! -x "$SDKM" ]; then
   step "Installing Android command-line tools"
   mkdir -p "$ANDROID_HOME/cmdline-tools"
@@ -99,12 +107,12 @@ run_on() { # avd label
   set -e
   "$ADB" pull /sdcard/Android/data/com.alpinelodge.drinkguide/files/e2e "$out/screenshots" >/dev/null 2>&1 || true
 
-  # Rotate the tablet to portrait and take one more screenshot of the real app.
+  # Rotate the tablet to portrait (its natural orientation is landscape, so rotation 1) and screenshot.
   if [ "$label" = tablet ]; then
     "$ADB" shell monkey -p com.alpinelodge.drinkguide -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     sleep 4; "$ADB" exec-out screencap -p >"$out/screenshots/tablet-landscape-launch.png"
     "$ADB" shell settings put system accelerometer_rotation 0
-    "$ADB" shell settings put system user_rotation 0; sleep 3
+    "$ADB" shell settings put system user_rotation 1; sleep 3
     "$ADB" exec-out screencap -p >"$out/screenshots/tablet-portrait-launch.png"
   fi
   "$ADB" logcat -d >"$out/logcat.txt"

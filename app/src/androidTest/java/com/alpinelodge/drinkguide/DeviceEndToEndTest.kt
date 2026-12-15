@@ -1,15 +1,12 @@
 package com.alpinelodge.drinkguide
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -42,7 +39,10 @@ class DeviceEndToEndTest {
         val dir = File(rule.activity.getExternalFilesDir(null), "e2e").apply { mkdirs() }
         val tag = if (wide) "tablet" else "phone"
         File(dir, "$tag-$name.png").outputStream().use {
-            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            // Whole screen as the user sees it, dialogs included (a dialog is a second compose root).
+            rule.waitForIdle()
+            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 
@@ -85,6 +85,30 @@ class DeviceEndToEndTest {
         rule.onNodeWithText("Admin").performClick()
         rule.onNodeWithText("Admin sign in").assertExists()
         shot("4-admin")
+        rule.onNodeWithText("OK").performClick()
+
+        // Servers switch to Spanish: labels and recipes change, drink names stay the same.
+        rule.onNodeWithText("ES").performClick()
+        try {
+            rule.onNodeWithText("Guía del Bar").assertExists()
+            rule.onNodeWithText("Licores · 53").assertExists()
+            search("mule")
+            rule.onNodeWithText("Moscow Mule").performClick()
+            rule.onNodeWithText("Taza de cobre").assertExists()
+            rule.onNodeWithText("Completa con ginger beer.").assertExists()
+            shot("5-espanol-recipe")
+            backToList()
+            search("")
+            rule.onNodeWithText("Licores · 53").performClick()
+            rule.onNodeWithText("Tequila").performClick()
+            rule.onNodeWithText("Don Julio Anejo").performClick()
+            rule.onNodeWithText("MEDIDA NORMAL").assertExists()
+            shot("6-espanol-liquor")
+            backToList()
+        } finally {
+            // The language choice is saved; leave the device in English for the next run.
+            rule.runOnIdle { (rule.activity.application as DrinkGuideApplication).store.setSpanish(false) }
+        }
     }
 
     @Test fun adminAddsAndDeletesADrink() {
