@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cocktail glass over a mountain ridge, in Alpine colors. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#2F5D44" android:pathData="M22,78 L42,50 L52,62 L62,46 L86,78 Z" />
+    <path android:fillColor="#F6F3EC" android:pathData="M37,57 L42,50 L46,55 Z" />
+    <path android:fillColor="#F6F3EC" android:pathData="M57,53 L62,46 L67,53 Z" />
+    <path android:fillColor="#C47F2C" android:pathData="M34,30 L74,30 L54,54 Z" />
+    <path android:fillColor="#F6E7D2" android:pathData="M39,34 L69,34 L54,52 Z" />
+    <path android:fillColor="#F6F3EC" android:pathData="M52.5,53 L55.5,53 L55.5,72 L52.5,72 Z" />
+    <path android:fillColor="#F6F3EC" android:pathData="M44,72 L64,72 L64,76 L44,76 Z" />
+    <path android:fillColor="#C47F2C" android:pathData="M66,26 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>

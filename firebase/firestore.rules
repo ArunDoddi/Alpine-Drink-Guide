@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // DropLog: Cloud Functions use the Admin SDK; app clients cannot read PINs or alter roles/logs.
+    match /{document=**} { allow read, write: if false; }
+
+    // Bar Guide (Alpine Drink Guide app): every device may read the drink recipes without
+    // signing in; only an enabled DropLog admin (users/{uid}.role == "manager") may change them.
+    match /drinkGuide/{drinkId} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('disabled', false) != true;
+    }
+  }
+}
